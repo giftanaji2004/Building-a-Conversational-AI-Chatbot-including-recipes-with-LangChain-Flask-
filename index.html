@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Chatbot</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body {
+        display: flex;
+        height: 100vh;
+        background: linear-gradient(135deg, #a8edea, #fed6e3);
+        color: #1f1f1f;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 20px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+        width: 280px;
+        background: linear-gradient(145deg, #667eea, #764ba2);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        border-radius: 16px 0 0 16px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    .new-chat {
+        padding: 18px;
+        text-align: center;
+        background-color: rgba(255,255,255,0.1);
+        cursor: pointer;
+        font-weight: bold;
+        border-bottom: 1px solid rgba(255,255,255,0.2);
+        transition: all 0.3s ease;
+    }
+    .new-chat:hover { background-color: rgba(255,255,255,0.2); }
+
+    .chat-history {
+        flex: 1;
+        overflow-y: auto;
+    }
+    .chat-item {
+        padding: 14px 18px;
+        border-bottom: 1px solid rgba(255,255,255,0.2);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        margin: 4px 10px;
+    }
+    .chat-item:hover { background-color: rgba(255,255,255,0.2); }
+
+    /* Chat container */
+    .chat-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(180deg, #ffffff, #f0f0f5);
+        border-radius: 0 16px 16px 0;
+        box-shadow: 0 4px 25px rgba(0,0,0,0.1);
+    }
+
+    .welcome-banner {
+        text-align: center;
+        padding: 25px 20px;
+        font-size: 16px;
+        color: #333;
+        border-bottom: 1px solid #ddd;
+        background: linear-gradient(to right, #fbc2eb, #a6c1ee);
+        font-weight: bold;
+        border-radius: 0 16px 0 0;
+    }
+
+    .chat-messages {
+        flex: 1;
+        padding: 25px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .message {
+        max-width: 70%;
+        padding: 14px 20px;
+        border-radius: 20px;
+        line-height: 1.5;
+        font-size: 14.8px;
+        word-wrap: break-word;
+        position: relative;
+        transition: all 0.2s ease;
+    }
+
+    .user-message {
+        background: linear-gradient(135deg, #43e97b, #38f9d7);
+        color: #fff;
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .ai-message {
+        background: linear-gradient(135deg, #e0eafc, #cfdef3);
+        color: #1f1f1f;
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .ai-message h3 { margin: 8px 0 6px; font-size: 16px; }
+    .ai-message ul { margin: 6px 0 10px 20px; line-height: 1.4; }
+    .ai-message li { margin-bottom: 4px; }
+
+    /* Chat input */
+    .chat-input {
+        display: flex;
+        padding: 14px;
+        border-top: 1px solid #ddd;
+        background: linear-gradient(to right, #f8f8f8, #e8e8f0);
+    }
+    .chat-input textarea {
+        flex: 1;
+        resize: none;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid #ccc;
+        outline: none;
+        font-size: 14px;
+    }
+    .chat-input button {
+        margin-left: 10px;
+        padding: 12px 20px;
+        background: linear-gradient(135deg, #ff758c, #ff7eb3);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.3s ease;
+    }
+    .chat-input button:hover { box-shadow: 0 0 15px rgba(255,117,140,0.5); }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background-color: #888; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background-color: #555; }
+
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <a href="{{ url_for('new_chat') }}" class="new-chat">+ New Chat</a>
+    <div class="chat-history">
+        {% for chat in chats %}
+            <a href="{{ url_for('view_chat', chat_id=chat[0]) }}" class="chat-item"
+            style="display:block; text-decoration:none; color:white; {% if chat[0] == current_chat %}background-color: rgba(255,255,255,0.2);{% endif %}">
+                {{ chat[1] }}
+            </a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="chat-container">
+    <div class="welcome-banner">
+        <strong>AI Chatbot</strong> – Ask me anything, including recipes or tips!
+    </div>
+
+    <div class="chat-messages">
+        {% for chat in chat_history %}
+            {% if chat.sender == 'user' %}
+                <div class="message user-message">{{ chat.text }}</div>
+            {% else %}
+                <div class="message ai-message">{{ chat.text|safe }}</div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <form class="chat-input" method="POST" action="{{ url_for('send_message', chat_id=current_chat) }}">
+        <textarea name="message" rows="1" placeholder="Type your message..."></textarea>
+        <button type="submit">Send</button>
+    </form>
+</div>
+
+</body>
+</html>
